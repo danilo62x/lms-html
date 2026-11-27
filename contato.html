@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    const inputCls = 'h-11 w-full rounded-lg border border-themed bg-transparent px-3.5 text-sm text-body outline-none focus:border-brand-300 focus-ring';
+
+    function field(name, label, type) {
+      return '<div><label class="mb-1.5 block text-sm font-medium text-heading">' + label + '</label>' +
+        '<input name="' + name + '" type="' + (type || 'text') + '" required class="' + inputCls + '"/>' +
+        '<p data-err="' + name + '" class="mt-1 hidden text-xs text-error-600"></p></div>';
+    }
+
+    window.renderPage = function () {
+      const t = UI.t, icon = UI.icon;
+      const info = [
+        { icon: 'mail', labelKey: 'contact.emailLabel', value: 'contato@eduwave.com' },
+        { icon: 'phone', labelKey: 'contact.phoneLabel', value: '+55 (11) 4000-0000' },
+        { icon: 'map-pin', labelKey: 'contact.addressLabel', value: 'Av. Paulista, 1000 — São Paulo, SP' },
+      ];
+      document.getElementById('tx-main').innerHTML =
+        '<div class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8"><div class="mb-10 text-center"><h1 class="text-3xl font-bold text-heading">' + t('contact.title') + '</h1><p class="mt-2 text-muted">' + t('contact.subtitle') + '</p></div>' +
+        '<div class="grid gap-8 lg:grid-cols-[1fr_340px]"><div class="surface-card rounded-2xl border p-6 md:p-8">' +
+        '<form data-contact class="space-y-5"><div class="grid gap-5 sm:grid-cols-2">' + field('name', t('contact.name')) + field('email', t('contact.email'), 'email') + '</div>' +
+        field('subject', t('contact.subject')) +
+        '<div><label class="mb-1.5 block text-sm font-medium text-heading">' + t('contact.message') + '</label><textarea name="message" rows="5" required class="w-full rounded-lg border border-themed bg-transparent p-3.5 text-sm text-body outline-none focus:border-brand-300 focus-ring"></textarea><p data-err="message" class="mt-1 hidden text-xs text-error-600"></p></div>' +
+        '<button type="submit" data-submit class="flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-500 px-6 text-sm font-medium text-white transition hover:bg-brand-600 disabled:opacity-60">' + icon('mail', { size: 16 }) + t('contact.send') + '</button></form></div>' +
+        '<aside class="surface-card h-fit rounded-2xl border p-6"><h2 class="text-base font-semibold text-heading">' + t('contact.infoTitle') + '</h2><ul class="mt-5 space-y-5">' +
+        info.map((it) => '<li class="flex items-start gap-3"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">' + icon(it.icon, { size: 18 }) + '</span><div><p class="text-xs text-muted">' + t(it.labelKey) + '</p><p class="text-sm font-medium text-heading">' + it.value + '</p></div></li>').join('') +
+        '</ul></aside></div></div>';
+    };
+
+    document.addEventListener('submit', function (e) {
+      const f = e.target.closest('[data-contact]');
+      if (!f) return;
+      e.preventDefault();
+      const t = UI.t;
+      const data = Object.fromEntries(new FormData(f).entries());
+      let ok = true;
+      f.querySelectorAll('[data-err]').forEach((el) => el.classList.add('hidden'));
+      function fail(name, msg) { const el = f.querySelector('[data-err="' + name + '"]'); if (el) { el.textContent = msg; el.classList.remove('hidden'); } ok = false; }
+      if (!data.name || !data.name.trim()) fail('name', t('contact.name'));
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email || '')) fail('email', t('contact.email'));
+      if (!data.subject || !data.subject.trim()) fail('subject', t('contact.subject'));
+      if (!data.message || data.message.trim().length < 10) fail('message', t('contact.message'));
+      if (!ok) return;
+      const btn = f.querySelector('[data-submit]');
+      btn.disabled = true; btn.textContent = t('contact.sending');
+      setTimeout(function () {
+        UI.notify(t('contact.success'), 'success');
+        f.reset();
+        btn.disabled = false; window.renderPage();
+      }, 500);
+    });
+  </script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>

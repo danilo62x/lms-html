@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="app">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    let PROFILE = { tab: 0, notifs: { newCourses: true, promotions: false, progress: true, comments: true } };
+    const inputCls = 'h-11 w-full rounded-lg border border-themed bg-transparent px-3.5 text-sm text-body outline-none focus:border-brand-300 focus-ring';
+
+    function tabPanel(idx) {
+      const t = UI.t, icon = UI.icon, user = Auth.getUser() || {};
+      if (idx === 0) {
+        return '<div class="surface-card rounded-2xl border p-6"><h3 class="text-base font-semibold text-heading">' + t('profile.personalInfo') + '</h3>' +
+          '<div class="mt-5 flex items-center gap-4">' + UI.avatar(user.avatar, user.name, 'xl') + '<div><p class="font-semibold text-heading">' + (user.name || '') + '</p><p class="text-sm text-muted">' + (user.email || '') + '</p></div></div>' +
+          '<div class="mt-6 grid gap-5 sm:grid-cols-2"><div><label class="mb-1.5 block text-sm font-medium text-heading">' + t('profile.name') + '</label><input data-f="name" value="' + (user.name || '') + '" class="' + inputCls + '"/></div>' +
+          '<div><label class="mb-1.5 block text-sm font-medium text-heading">' + t('profile.headline') + '</label><input data-f="headline" value="' + (user.headline || '') + '" class="' + inputCls + '"/></div></div>' +
+          '<div class="mt-5"><label class="mb-1.5 block text-sm font-medium text-heading">' + t('profile.bio') + '</label><textarea data-f="bio" rows="4" placeholder="' + t('profile.bioPlaceholder') + '" class="w-full rounded-lg border border-themed bg-transparent p-3.5 text-sm text-body outline-none focus:border-brand-300 focus-ring">' + (user.bio || '') + '</textarea></div>' +
+          '<button type="button" data-save-profile class="mt-5 flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600">' + icon('check', { size: 16 }) + ' ' + t('profile.saveProfile') + '</button></div>';
+      }
+      if (idx === 1) {
+        const dark = UIState.get().darkMode;
+        const langOpts = UI.lang;
+        const options = (I18n.LANGUAGES).map((l) => '<option value="' + l.code + '" ' + (l.code === UI.lang() ? 'selected' : '') + '>' + l.label + '</option>').join('');
+        return '<div class="space-y-5"><div class="surface-card rounded-2xl border p-6"><h3 class="text-base font-semibold text-heading">' + t('profile.accountSettings') + '</h3>' +
+          '<div class="mt-5 grid gap-5 sm:grid-cols-2"><div><label class="mb-1.5 block text-sm font-medium text-heading">' + t('profile.email') + '</label><input value="' + (user.email || '') + '" readonly class="' + inputCls + ' opacity-70"/></div>' +
+          '<div><label class="mb-1.5 block text-sm font-medium text-heading">' + t('profile.language') + '</label><select data-lang-select class="' + inputCls + '">' + options + '</select></div></div>' +
+          '<div class="mt-5 flex items-center justify-between rounded-xl border border-themed p-4"><div><p class="text-sm font-medium text-heading">' + t('profile.theme') + '</p><p class="text-xs text-muted">' + t('profile.themeDesc') + '</p></div>' + UI.switchToggle(dark, 'data-theme-toggle') + '</div></div>' +
+          '<div class="surface-card rounded-2xl border p-6"><h3 class="text-base font-semibold text-heading">' + t('profile.changePassword') + '</h3>' +
+          '<div class="mt-5 grid gap-5 sm:grid-cols-2"><div><label class="mb-1.5 block text-sm font-medium text-heading">' + t('profile.currentPassword') + '</label><input type="password" placeholder="••••••••" class="' + inputCls + '"/></div>' +
+          '<div><label class="mb-1.5 block text-sm font-medium text-heading">' + t('profile.newPassword') + '</label><input type="password" placeholder="••••••••" class="' + inputCls + '"/></div></div>' +
+          '<button type="button" data-save-account class="mt-5 flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600">' + t('profile.updatePassword') + '</button></div></div>';
+      }
+      const items = [
+        ['newCourses', 'profile.notifyNewCourses', 'profile.notifyNewCoursesDesc'],
+        ['promotions', 'profile.notifyPromotions', 'profile.notifyPromotionsDesc'],
+        ['progress', 'profile.notifyProgress', 'profile.notifyProgressDesc'],
+        ['comments', 'profile.notifyComments', 'profile.notifyCommentsDesc'],
+      ];
+      return '<div class="surface-card rounded-2xl border p-6"><h3 class="text-base font-semibold text-heading">' + t('profile.notificationsTitle') + '</h3>' +
+        '<ul class="mt-5 divide-y divide-themed">' + items.map((it) => '<li class="flex items-center justify-between gap-4 py-4"><div><p class="text-sm font-medium text-heading">' + t(it[1]) + '</p><p class="text-xs text-muted">' + t(it[2]) + '</p></div>' + UI.switchToggle(PROFILE.notifs[it[0]], 'data-notif="' + it[0] + '"') + '</li>').join('') + '</ul>' +
+        '<button type="button" data-save-notifs class="mt-5 flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600">' + icon('check', { size: 16 }) + ' ' + t('common.save') + '</button></div>';
+    }
+
+    window.onTabChange = function (idx, wrap) {
+      PROFILE.tab = idx;
+      wrap.querySelectorAll('[data-tab]').forEach((b, i) => {
+        const active = i === idx;
+        b.className = 'flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition ' + (active ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-muted hover:text-heading');
+      });
+      wrap.querySelector('[data-tab-panel]').innerHTML = tabPanel(idx);
+    };
+
+    window.renderPage = function () {
+      const t = UI.t;
+      const tabsHead = UI.tabs([
+        { label: t('profile.tabs.profile'), icon: 'user' },
+        { label: t('profile.tabs.account'), icon: 'settings' },
+        { label: t('profile.tabs.notifications'), icon: 'bell' },
+      ], PROFILE.tab);
+      document.getElementById('page').innerHTML = UI.pageHeader({ title: t('profile.title'), subtitle: t('profile.subtitle') }) + tabsHead;
+      document.querySelector('[data-tab-panel]').innerHTML = tabPanel(PROFILE.tab);
+    };
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-save-profile]')) {
+        const panel = document.querySelector('[data-tab-panel]');
+        const patch = {};
+        panel.querySelectorAll('[data-f]').forEach((el) => { patch[el.getAttribute('data-f')] = el.value; });
+        Auth.updateProfile(patch);
+        UI.notify(UI.t('profile.savedProfile'), 'success');
+        Layout.updateTopbar();
+        return;
+      }
+      if (e.target.closest('[data-save-account]')) { UI.notify(UI.t('profile.savedAccount'), 'success'); return; }
+      if (e.target.closest('[data-save-notifs]')) { UI.notify(UI.t('profile.savedNotifications'), 'success'); return; }
+      const theme = e.target.closest('[data-theme-toggle]');
+      if (theme) { UIState.toggleDarkMode(); Layout.updateTopbar(); window.renderPage(); return; }
+      const notif = e.target.closest('[data-notif]');
+      if (notif) { const k = notif.getAttribute('data-notif'); PROFILE.notifs[k] = !PROFILE.notifs[k]; window.renderPage(); return; }
+    });
+
+    document.addEventListener('change', function (e) {
+      const sel = e.target.closest('[data-lang-select]');
+      if (sel && I18n) I18n.setLang(sel.value);
+    });
+  </script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>

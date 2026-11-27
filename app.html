@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js"></script>
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="app">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    let charts = [];
+    const WEEK_DAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+    const WEEK_MINUTES = [25, 40, 0, 60, 35, 80, 50];
+
+    window.renderPage = function () {
+      const t = UI.t, icon = UI.icon;
+      const user = Auth.getUser();
+      const enrollments = Enrollment.getAll();
+
+      const completedLessons = enrollments.reduce((s, e) => s + e.completedLessons.length, 0);
+      const completedCourses = enrollments.filter((e) => Enrollment.courseProgress(e.courseSlug) === 100).length;
+      const inProgress = enrollments.filter((e) => { const p = Enrollment.courseProgress(e.courseSlug); return p > 0 && p < 100; }).length;
+      const hoursStudied = (completedLessons * 8) / 60;
+      const stats = { enrolledCount: enrollments.length, completedLessons, completedCourses, hasPerfectQuiz: false };
+      const totalMinutes = WEEK_MINUTES.reduce((a, b) => a + b, 0);
+
+      const continueCards = enrollments
+        .map((e) => ({ e, c: Data.getCourse(e.courseSlug) }))
+        .filter((x) => x.c && Enrollment.courseProgress(x.c.slug) < 100)
+        .slice(0, 3);
+
+      const recommended = Data.courses
+        .filter((c) => !enrollments.some((e) => e.courseSlug === c.slug))
+        .sort((a, b) => b.rating - a.rating)
+        .slice(0, 4);
+
+      const kpis =
+        UI.kpiCard({ title: t('dashboard.kpis.enrolled'), value: enrollments.length, icon: 'package', accent: 'brand' }) +
+        UI.kpiCard({ title: t('dashboard.kpis.inProgress'), value: inProgress, icon: 'clock', accent: 'warning' }) +
+        UI.kpiCard({ title: t('dashboard.kpis.completed'), value: completedCourses, icon: 'shield-check', accent: 'success' }) +
+        UI.kpiCard({ title: t('dashboard.kpis.hours'), value: hoursStudied.toFixed(1) + 'h', icon: 'trending-up', accent: 'brand' });
+
+      const continueList = continueCards.length === 0
+        ? UI.emptyState({ icon: 'package', title: t('dashboard.continueEmpty'), action: '<a href="cursos.html" class="inline-flex h-10 items-center rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600">' + t('dashboard.browseCourses') + '</a>' })
+        : '<ul class="mt-4 space-y-4">' + continueCards.map(function (x) {
+            const c = x.c, progress = Enrollment.courseProgress(c.slug), instructor = Data.getInstructor(c.instructorId);
+            return '<li><a href="app-aula.html?slug=' + c.slug + '&aula=' + x.e.lastLessonId + '" class="flex w-full items-center gap-4 rounded-xl border border-themed p-3 text-left transition hover:bg-gray-50 dark:hover:bg-gray-800/50">' +
+              '<img src="' + Data.courseCover(c.slug) + '" alt="' + c.title + '" class="h-16 w-24 shrink-0 rounded-lg object-cover"/>' +
+              '<div class="min-w-0 flex-1"><p class="truncate text-sm font-semibold text-heading">' + c.title + '</p>' + (instructor ? '<p class="text-xs text-muted">' + t('common.by') + ' ' + instructor.name + '</p>' : '') +
+              '<div class="mt-2">' + UI.progressBar(progress, { size: 'sm', showLabel: true, label: t('myCourses.lessonsDone', { done: Enrollment.completedCount(c.slug), total: Data.totalLessons(c) }) }) + '</div></div>' +
+              '<span class="hidden shrink-0 items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-xs font-medium text-white sm:flex">' + icon('arrow-right', { size: 14 }) + ' ' + t('myCourses.continue') + '</span></a></li>';
+          }).join('') + '</ul>';
+
+      const achievements = '<ul class="mt-4 space-y-3">' + Data.ACHIEVEMENTS.map(function (a) {
+        const done = a.unlocked(stats);
+        return '<li class="flex items-center gap-3 rounded-xl border border-themed p-3 ' + (done ? '' : 'opacity-50') + '">' +
+          '<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ' + (done ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400' : 'bg-gray-100 text-gray-400 dark:bg-gray-800') + '">' + icon(done ? a.icon : 'lock', { size: 20 }) + '</span>' +
+          '<div class="min-w-0"><p class="text-sm font-medium text-heading">' + t('achievements.' + a.key) + '</p><p class="truncate text-xs text-muted">' + (done ? t('achievements.' + a.key + 'Desc') : t('achievements.locked')) + '</p></div></li>';
+      }).join('') + '</ul>';
+
+      document.getElementById('page').innerHTML =
+        UI.pageHeader({ title: t('dashboard.title'), subtitle: t('dashboard.welcome', { name: (user && user.name) || '' }) }) +
+        '<div class="grid grid-cols-2 gap-5 xl:grid-cols-4">' + kpis + '</div>' +
+        '<div class="mt-5 grid gap-5 xl:grid-cols-3">' +
+        '<div class="surface-card rounded-2xl border p-5 xl:col-span-2"><h3 class="text-base font-semibold text-heading">' + t('dashboard.continueLearning') + '</h3>' + continueList + '</div>' +
+        '<div class="surface-card rounded-2xl border p-5"><h3 class="text-base font-semibold text-heading">' + t('dashboard.achievements') + '</h3>' + achievements + '</div></div>' +
+        '<div class="mt-5 grid gap-5 xl:grid-cols-3">' +
+        '<div class="surface-card rounded-2xl border p-5 xl:col-span-2"><h3 class="text-base font-semibold text-heading">' + t('dashboard.activityTitle') + '</h3><p class="text-xs text-muted">' + t('dashboard.activitySubtitle') + '</p><div class="mt-4" id="chart-activity"></div></div>' +
+        '<div class="surface-card flex flex-col rounded-2xl border p-5"><h3 class="text-base font-semibold text-heading">' + t('dashboard.weeklyGoal') + '</h3><div class="mt-2 flex flex-1 flex-col items-center justify-center"><div id="chart-goal"></div><p class="text-sm text-muted">' + t('dashboard.goalProgress', { done: totalMinutes, goal: 300 }) + '</p></div></div></div>' +
+        '<div class="mt-8"><h3 class="mb-4 text-lg font-semibold text-heading">' + t('dashboard.recommended') + '</h3><div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">' + recommended.map((c) => UI.courseCard(c)).join('') + '</div></div>';
+
+      renderCharts();
+    };
+
+    function renderCharts() {
+      if (typeof ApexCharts === 'undefined') return;
+      charts.forEach((c) => c.destroy());
+      charts = [];
+      const t = UI.t;
+      const dark = UIState.get().darkMode;
+      const baseText = dark ? '#98a2b3' : '#667085';
+      const grid = dark ? '#1f2937' : '#e4e7ec';
+      const common = {
+        chart: { fontFamily: 'Outfit, sans-serif', toolbar: { show: false }, foreColor: baseText },
+        grid: { borderColor: grid, strokeDashArray: 3 },
+        dataLabels: { enabled: false },
+        tooltip: { theme: dark ? 'dark' : 'light' },
+      };
+      const totalMinutes = WEEK_MINUTES.reduce((a, b) => a + b, 0);
+
+      const actEl = document.getElementById('chart-activity');
+      if (actEl) {
+        const c = new ApexCharts(actEl, Object.assign({}, common, {
+          chart: Object.assign({}, common.chart, { type: 'area', height: 260 }),
+          series: [{ name: t('dashboard.kpis.hours'), data: WEEK_MINUTES }],
+          xaxis: { categories: WEEK_DAYS },
+          yaxis: { labels: { formatter: (v) => Math.round(v) + 'm' } },
+          stroke: { curve: 'smooth', width: 2 },
+          fill: { type: 'gradient', gradient: { opacityFrom: 0.4, opacityTo: 0.05 } },
+          colors: ['#465fff'],
+        }));
+        c.render(); charts.push(c);
+      }
+      const goalEl = document.getElementById('chart-goal');
+      if (goalEl) {
+        const c = new ApexCharts(goalEl, Object.assign({}, common, {
+          chart: Object.assign({}, common.chart, { type: 'radialBar', height: 220 }),
+          series: [Math.min(100, Math.round((totalMinutes / 300) * 100))],
+          labels: [t('dashboard.weeklyGoal')],
+          plotOptions: { radialBar: { hollow: { size: '62%' }, dataLabels: { value: { fontSize: '22px', fontWeight: 700 }, name: { show: false } } } },
+          colors: ['#465fff'],
+        }));
+        c.render(); charts.push(c);
+      }
+    }
+
+    window.onThemeChange = function () { setTimeout(renderCharts, 50); };
+  </script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>

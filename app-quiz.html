@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="app">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    let QUIZ = { id: '', current: 0, answers: {}, submitted: false };
+
+    function score(quiz) {
+      const correct = quiz.questions.filter((q) => QUIZ.answers[q.id] === q.answer).length;
+      return { correct, score: Math.round((correct / quiz.questions.length) * 100) };
+    }
+
+    window.renderPage = function () {
+      const t = UI.t, icon = UI.icon;
+      QUIZ.id = new URLSearchParams(window.location.search).get('id') || '';
+      const quiz = Data.getQuiz(QUIZ.id);
+      const course = quiz ? Data.getCourse(quiz.courseSlug) : undefined;
+      const page = document.getElementById('page');
+
+      if (!quiz) {
+        page.innerHTML = UI.emptyState({ icon: 'help', title: t('quiz.notFound'), action: '<a href="app-meus-cursos.html" class="text-sm font-medium text-brand-600">' + t('quiz.backToCourse') + '</a>' });
+        return;
+      }
+      const total = quiz.questions.length;
+
+      if (QUIZ.submitted) {
+        const r = score(quiz), passed = r.score >= quiz.passScore;
+        const review = quiz.questions.map(function (q, qi) {
+          const userAns = QUIZ.answers[q.id], ok = userAns === q.answer;
+          const opts = q.options.map(function (o) {
+            const isCorrect = o.id === q.answer, isUser = o.id === userAns;
+            const cls = isCorrect ? 'border-success-300 bg-success-50 text-success-700 dark:bg-success-500/10 dark:text-success-500' : isUser ? 'border-error-300 bg-error-50 text-error-600 dark:bg-error-500/10' : 'border-themed text-body';
+            return '<li class="rounded-lg border px-3 py-2 text-sm ' + cls + '">' + o.text + (isCorrect ? '<span class="ml-2 text-xs font-semibold">(' + t('quiz.correctAnswer') + ')</span>' : '') + (isUser && !isCorrect ? '<span class="ml-2 text-xs font-semibold">(' + t('quiz.yourAnswer') + ')</span>' : '') + '</li>';
+          }).join('');
+          return '<div class="surface-card rounded-2xl border p-5"><div class="flex items-start gap-2"><span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ' + (ok ? 'bg-success-500' : 'bg-error-500') + ' text-white">' + icon(ok ? 'check' : 'x', { size: 13, strokeWidth: 2.4 }) + '</span><p class="font-medium text-heading">' + (qi + 1) + '. ' + q.prompt + '</p></div>' +
+            '<ul class="mt-3 space-y-2 pl-8">' + opts + '</ul>' + (q.explanation ? '<p class="mt-3 pl-8 text-xs text-muted">' + q.explanation + '</p>' : '') + '</div>';
+        }).join('');
+
+        page.innerHTML =
+          '<div class="mx-auto max-w-2xl"><div class="surface-card rounded-2xl border p-8 text-center">' +
+          '<span class="mx-auto flex h-20 w-20 items-center justify-center rounded-full ' + (passed ? 'bg-success-50 text-success-600 dark:bg-success-500/15' : 'bg-warning-50 text-warning-600 dark:bg-warning-500/15') + '">' + icon(passed ? 'shield-check' : 'refresh', { size: 40 }) + '</span>' +
+          '<h1 class="mt-5 text-2xl font-bold text-heading">' + t('quiz.resultTitle') + '</h1><p class="mt-1 text-sm text-muted">' + (passed ? t('quiz.passed') : t('quiz.failed')) + '</p>' +
+          '<p class="mt-6 text-5xl font-bold ' + (passed ? 'text-success-600' : 'text-warning-600') + '">' + r.score + '%</p><p class="mt-2 text-sm text-muted">' + t('quiz.correctCount', { correct: r.correct, total }) + '</p>' +
+          '<div class="mt-6 flex flex-wrap justify-center gap-3"><button type="button" data-retry class="flex h-10 items-center gap-2 rounded-lg border border-themed px-5 text-sm font-medium text-body hover:text-heading">' + icon('refresh', { size: 16 }) + ' ' + t('quiz.retry') + '</button>' +
+          (course ? '<a href="app-aula.html?slug=' + course.slug + '&aula=' + course.modules[0].lessons[0].id + '" class="flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600">' + t('quiz.backToCourse') + '</a>' : '') + '</div></div>' +
+          '<div class="mt-6 space-y-4"><h2 class="text-lg font-semibold text-heading">' + t('quiz.review') + '</h2>' + review + '</div></div>';
+        return;
+      }
+
+      const question = quiz.questions[QUIZ.current];
+      const selected = QUIZ.answers[question.id];
+      const isLast = QUIZ.current === total - 1;
+
+      const nav =
+        '<div class="mt-5 flex items-center justify-between"><button type="button" data-prev ' + (QUIZ.current === 0 ? 'disabled' : '') + ' class="flex h-10 items-center gap-2 rounded-lg border border-themed px-4 text-sm font-medium text-body hover:text-heading disabled:opacity-40">' + icon('chevron-left', { size: 16 }) + ' ' + t('quiz.previous') + '</button>' +
+        (isLast
+          ? '<button type="button" data-finish ' + (selected ? '' : 'disabled') + ' class="flex h-10 items-center gap-2 rounded-lg bg-success-500 px-5 text-sm font-medium text-white hover:bg-success-600 disabled:opacity-40">' + icon('check', { size: 16 }) + ' ' + t('quiz.finish') + '</button>'
+          : '<button type="button" data-next ' + (selected ? '' : 'disabled') + ' class="flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-40">' + t('quiz.next') + ' ' + icon('chevron-right', { size: 16 }) + '</button>') +
+        '</div>';
+
+      page.innerHTML =
+        '<div class="mx-auto max-w-2xl"><div class="mb-5"><div class="flex items-center justify-between"><h1 class="text-lg font-bold text-heading">' + quiz.title + '</h1><span class="text-sm text-muted">' + t('quiz.question', { current: QUIZ.current + 1, total }) + '</span></div>' +
+        '<div class="mt-3">' + UI.progressBar(Math.round(((QUIZ.current + 1) / total) * 100), { size: 'sm' }) + '</div></div>' +
+        UI.quizQuestion(question, selected) + nav + '</div>';
+    };
+
+    document.addEventListener('click', function (e) {
+      const quiz = Data.getQuiz(QUIZ.id);
+      if (!quiz) return;
+      const opt = e.target.closest('[data-quiz-option]');
+      if (opt) {
+        const q = quiz.questions[QUIZ.current];
+        QUIZ.answers[q.id] = opt.getAttribute('data-quiz-option');
+        window.renderPage();
+        return;
+      }
+      if (e.target.closest('[data-prev]')) { QUIZ.current = Math.max(0, QUIZ.current - 1); window.renderPage(); return; }
+      if (e.target.closest('[data-next]')) { QUIZ.current = Math.min(quiz.questions.length - 1, QUIZ.current + 1); window.renderPage(); return; }
+      if (e.target.closest('[data-finish]')) {
+        QUIZ.submitted = true;
+        const course = Data.getCourse(quiz.courseSlug);
+        if (course) Enrollment.setQuizScore(course.slug, quiz.id, score(quiz).score);
+        window.scrollTo({ top: 0 });
+        window.renderPage();
+        return;
+      }
+      if (e.target.closest('[data-retry]')) { QUIZ.answers = {}; QUIZ.current = 0; QUIZ.submitted = false; window.renderPage(); return; }
+    });
+  </script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>

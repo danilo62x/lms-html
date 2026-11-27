@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="app">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    function certId(slug) { return 'EW-' + slug.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) + '-2026'; }
+
+    function certBody(course) {
+      const t = UI.t, icon = UI.icon, user = Auth.getUser();
+      const instructor = Data.getInstructor(course.instructorId);
+      return '<div class="rounded-xl border-4 border-double border-brand-200 bg-white p-8 text-center dark:border-brand-500/30 dark:bg-gray-dark">' +
+        '<span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-white">' + icon('shield-check', { size: 28 }) + '</span>' +
+        '<p class="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">' + t('brand') + '</p>' +
+        '<h2 class="mt-3 text-2xl font-bold text-heading">' + t('certificates.certTitle') + '</h2>' +
+        '<p class="mt-6 text-sm text-muted">' + t('certificates.certIntro') + '</p><p class="mt-1 text-xl font-bold text-heading">' + ((user && user.name) || '') + '</p>' +
+        '<p class="mt-4 text-sm text-muted">' + t('certificates.certCompleted') + '</p><p class="mt-1 text-lg font-semibold text-brand-600">' + course.title + '</p>' +
+        '<div class="mt-8 flex flex-col items-center justify-between gap-2 border-t border-themed pt-5 text-xs text-muted sm:flex-row"><span>' + t('certificates.certIssued', { date: UI.fmtDate(new Date().toISOString()) }) + '</span><span>' + (instructor ? instructor.name : '') + '</span><span>' + t('certificates.certId') + ': ' + certId(course.slug) + '</span></div></div>';
+    }
+
+    window.renderPage = function () {
+      const t = UI.t, icon = UI.icon;
+      const completed = Enrollment.getAll()
+        .filter((e) => Enrollment.courseProgress(e.courseSlug) === 100)
+        .map((e) => ({ c: Data.getCourse(e.courseSlug), enrolledAt: e.enrolledAt }))
+        .filter((x) => x.c);
+
+      const grid = completed.length === 0
+        ? UI.emptyState({ icon: 'shield-check', title: t('certificates.empty'), description: t('certificates.emptyDesc'), action: '<a href="app-meus-cursos.html" class="inline-flex h-10 items-center rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600">' + t('appNav.myCourses') + '</a>' })
+        : '<div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">' + completed.map(function (x) {
+            const c = x.c;
+            return '<div class="surface-card overflow-hidden rounded-2xl border"><div class="relative flex h-32 items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700 text-white">' + icon('shield-check', { size: 48, className: 'opacity-90' }) + '<span class="absolute right-3 top-3 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium backdrop-blur">' + t('common.featured') + '</span></div>' +
+              '<div class="p-4"><h3 class="line-clamp-2 font-semibold text-heading">' + c.title + '</h3><p class="mt-1 text-xs text-muted">' + t('certificates.completedOn', { date: UI.fmtDate(x.enrolledAt) }) + '</p>' +
+              '<div class="mt-4 flex gap-2"><button type="button" data-view-cert="' + c.slug + '" class="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-500 text-xs font-medium text-white hover:bg-brand-600">' + icon('eye', { size: 14 }) + ' ' + t('certificates.view') + '</button>' +
+              '<button type="button" data-download-cert class="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-themed px-3 text-xs font-medium text-body hover:text-heading">' + icon('download', { size: 14 }) + '</button></div></div></div>';
+          }).join('') + '</div>';
+
+      document.getElementById('page').innerHTML =
+        UI.pageHeader({ title: t('certificates.title'), subtitle: t('certificates.subtitle') }) + grid +
+        UI.modal('cert-modal', { size: 'xl', body: '<div id="cert-content"></div>' });
+    };
+
+    document.addEventListener('click', function (e) {
+      const view = e.target.closest('[data-view-cert]');
+      if (view) {
+        const course = Data.getCourse(view.getAttribute('data-view-cert'));
+        document.getElementById('cert-content').innerHTML = certBody(course);
+        UI.openModal('cert-modal');
+        return;
+      }
+      if (e.target.closest('[data-download-cert]')) UI.notify(UI.t('certificates.downloadToast'), 'info');
+    });
+  </script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>

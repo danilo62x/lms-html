@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    let CURSO = { slug: '', tab: 0 };
+
+    function tabPanel(course, idx) {
+      const t = UI.t, icon = UI.icon;
+      const instructor = Data.getInstructor(course.instructorId);
+      const lessons = Data.totalLessons(course);
+      const enrolled = Enrollment.isEnrolled(course.slug);
+      if (idx === 0) {
+        return '<div class="space-y-8"><div><h3 class="text-lg font-semibold text-heading">' + t('course.whatYouLearn') + '</h3>' +
+          '<ul class="mt-4 grid gap-3 sm:grid-cols-2">' + course.whatYouLearn.map((i) => '<li class="flex items-start gap-2.5 text-sm text-body">' + icon('check', { size: 18, className: 'mt-0.5 text-success-500' }) + i + '</li>').join('') + '</ul></div>' +
+          '<div><h3 class="text-lg font-semibold text-heading">' + t('course.description') + '</h3><p class="mt-3 leading-relaxed text-body">' + course.description + '</p></div>' +
+          '<div><h3 class="text-lg font-semibold text-heading">' + t('course.requirements') + '</h3><ul class="mt-3 space-y-2">' + course.requirements.map((r) => '<li class="flex items-start gap-2.5 text-sm text-body">' + icon('chevron-right', { size: 16, className: 'mt-0.5 text-muted' }) + r + '</li>').join('') + '</ul></div></div>';
+      }
+      if (idx === 1) {
+        return '<p class="mb-4 text-sm text-muted">' + t('course.curriculumSummary', { modules: course.modules.length, lessons, hours: UI.fmtHours(course.hours) }) + '</p>' +
+          UI.curriculumAccordion(course, { enrolled });
+      }
+      if (idx === 2 && instructor) {
+        return '<div class="flex flex-col gap-5 sm:flex-row"><img src="' + instructor.avatar + '" alt="' + instructor.name + '" class="h-24 w-24 rounded-2xl object-cover"/><div>' +
+          '<h3 class="text-lg font-semibold text-heading">' + instructor.name + '</h3><p class="text-sm text-brand-600">' + t('instructors.' + instructor.key + '.headline') + '</p>' +
+          '<div class="mt-3 flex flex-wrap gap-4 text-sm text-muted"><span class="flex items-center gap-1.5">' + icon('star', { size: 15, className: 'text-warning-400' }) + ' ' + instructor.rating + '</span>' +
+          '<span class="flex items-center gap-1.5">' + icon('users', { size: 15 }) + ' ' + UI.fmtCompact(instructor.students) + ' ' + t('common.students') + '</span>' +
+          '<span class="flex items-center gap-1.5">' + icon('package', { size: 15 }) + ' ' + t('instructors.coursesCount', { count: instructor.courses }) + '</span></div>' +
+          '<p class="mt-4 leading-relaxed text-body">' + t('instructors.' + instructor.key + '.bio') + '</p></div></div>';
+      }
+      // reviews
+      return '<div><div class="flex flex-col items-center gap-2 rounded-2xl border border-themed bg-gray-50 p-6 text-center dark:bg-gray-900/40 sm:flex-row sm:gap-6 sm:text-left"><div>' +
+        '<p class="text-4xl font-bold text-heading">' + course.rating.toFixed(1) + '</p>' + UI.ratingStars(course.rating, { size: 18 }) + '<p class="mt-1 text-xs text-muted">' + t('course.basedOn', { count: course.reviewsCount }) + '</p></div></div>' +
+        '<ul class="mt-6 space-y-5">' + course.reviews.map((r) => '<li class="border-b border-themed pb-5 last:border-0"><div class="flex items-center justify-between"><p class="text-sm font-semibold text-heading">' + r.author + '</p><span class="text-xs text-muted">' + UI.fmtDate(r.date) + '</span></div>' + UI.ratingStars(r.rating, { size: 14, className: 'mt-1' }) + '<p class="mt-2 text-sm text-body">' + r.comment + '</p></li>').join('') + '</ul></div>';
+    }
+
+    window.onTabChange = function (idx, wrap) {
+      CURSO.tab = idx;
+      const course = Data.getCourse(CURSO.slug);
+      wrap.querySelectorAll('[data-tab]').forEach((b, i) => {
+        const active = i === idx;
+        b.className = 'flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition ' +
+          (active ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-muted hover:text-heading');
+      });
+      wrap.querySelector('[data-tab-panel]').innerHTML = tabPanel(course, idx);
+    };
+
+    window.renderPage = function () {
+      const t = UI.t, icon = UI.icon;
+      const slug = new URLSearchParams(window.location.search).get('slug') || '';
+      CURSO.slug = slug;
+      const course = Data.getCourse(slug);
+      const main = document.getElementById('tx-main');
+      if (!course) {
+        main.innerHTML = '<div class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">' + UI.emptyState({ icon: 'search', title: t('catalog.empty'), description: t('catalog.emptyDesc') }) + '</div>';
+        return;
+      }
+      const instructor = Data.getInstructor(course.instructorId);
+      const lessons = Data.totalLessons(course);
+      const related = Data.courses.filter((c) => c.category === course.category && c.id !== course.id).slice(0, 4);
+      const enrolled = Enrollment.isEnrolled(course.slug);
+
+      const heroMeta =
+        UI.ratingStars(course.rating, { size: 16, showValue: true, count: course.reviewsCount }) +
+        '<span class="flex items-center gap-1.5">' + icon('users', { size: 15 }) + ' ' + UI.fmtCompact(course.students) + ' ' + t('common.students') + '</span>' +
+        '<span class="flex items-center gap-1.5">' + icon('clock', { size: 15 }) + ' ' + UI.fmtHours(course.hours) + '</span>' +
+        (instructor ? '<span>' + t('common.by') + ' <span class="font-medium text-white">' + instructor.name + '</span></span>' : '');
+
+      const hero =
+        '<section class="bg-gradient-to-br from-gray-900 to-gray-800 text-white dark:from-gray-950 dark:to-gray-900"><div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-3 lg:px-8"><div class="lg:col-span-2 text-gray-300">' +
+        UI.breadcrumb([{ label: t('brand'), href: 'index.html' }, { label: t('common.courses'), href: 'cursos.html' }, { label: course.title }]) +
+        '<div class="mt-4 flex flex-wrap items-center gap-2">' + UI.levelPill(course.level) + (course.bestseller ? '<span class="rounded-full bg-brand-500 px-2.5 py-1 text-xs font-semibold text-white">' + t('common.bestseller') + '</span>' : '') + '</div>' +
+        '<h1 class="mt-3 text-3xl font-bold text-white sm:text-4xl">' + course.title + '</h1><p class="mt-3 max-w-2xl text-lg text-gray-300">' + course.subtitle + '</p>' +
+        '<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-300">' + heroMeta + '</div></div></div></section>';
+
+      const includes = [
+        ['clock', t('course.totalHours', { hours: UI.fmtHours(course.hours) })],
+        ['list', t('course.lessonsCount', { count: lessons })],
+        ['download', t('course.downloadable')],
+        ['globe', t('course.lifetimeAccess')],
+        ['shield-check', t('course.certificate')],
+      ].map((it) => '<div class="flex items-center gap-2.5 text-sm text-body">' + icon(it[0], { size: 16, className: 'text-muted' }) + ' ' + it[1] + '</div>').join('');
+
+      const ctaBtn = enrolled
+        ? '<button type="button" data-go-course class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-success-500 text-sm font-semibold text-white transition hover:bg-success-600">' + icon('check', { size: 18 }) + ' ' + t('course.continueCourse') + '</button>'
+        : '<button type="button" data-enroll class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-500 text-sm font-semibold text-white transition hover:bg-brand-600">' + icon('rocket', { size: 18 }) + ' ' + (course.price === 0 ? t('course.enrollFree') : t('course.enroll')) + '</button>' +
+          (Auth.isAuthenticated() ? '' : '<p class="mt-2 text-center text-xs text-muted">' + t('course.loginToEnroll') + '</p>');
+
+      const aside =
+        '<aside class="lg:-mt-44"><div class="surface-card overflow-hidden rounded-2xl border shadow-theme-lg lg:sticky lg:top-24">' +
+        '<div class="relative aspect-video bg-gray-100 dark:bg-gray-800"><img src="' + Data.courseCover(course.slug) + '" alt="' + course.title + '" class="h-full w-full object-cover"/><span class="absolute inset-0 flex items-center justify-center bg-gray-900/30"><span class="flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-brand-600"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="ml-0.5"><polygon points="6 4 20 12 6 20 6 4"/></svg></span></span></div>' +
+        '<div class="p-5">' + UI.priceTag(course.price, course.priceOld, { size: 'lg', showBadge: true }) + ctaBtn +
+        '<div class="mt-6 space-y-3"><p class="text-sm font-semibold text-heading">' + t('course.includes') + '</p>' + includes +
+        '<p class="pt-2 text-xs text-muted">' + t('course.lastUpdated', { date: UI.fmtDate(course.updatedAt) }) + '</p></div></div></div></aside>';
+
+      const tabsHead = UI.tabs([
+        { label: t('course.tabs.overview'), icon: 'info' },
+        { label: t('course.tabs.curriculum'), icon: 'list' },
+        { label: t('course.tabs.instructor'), icon: 'user' },
+        { label: t('course.tabs.reviews'), icon: 'star' },
+      ], CURSO.tab);
+
+      const body =
+        '<div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-3 lg:px-8"><div class="lg:col-span-2">' + tabsHead + '</div>' + aside + '</div>';
+
+      const related2 = related.length
+        ? '<section class="bg-gray-50 dark:bg-gray-900/40"><div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"><h2 class="mb-6 text-2xl font-bold text-heading">' + t('course.related') + '</h2>' +
+          '<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">' + related.map((c) => UI.courseCard(c)).join('') + '</div>' +
+          '<div class="mt-6 text-center"><a href="cursos.html" class="text-sm font-medium text-brand-600 hover:text-brand-700">' + t('common.viewAll') + ' →</a></div></div></section>'
+        : '';
+
+      main.innerHTML = hero + body + related2;
+      document.querySelector('[data-tab-panel]').innerHTML = tabPanel(course, CURSO.tab);
+    };
+
+    function goCourse(slug) {
+      const e = Enrollment.getEnrollment(slug);
+      const course = Data.getCourse(slug);
+      const last = (e && e.lastLessonId) || (Data.flatLessons(course)[0] || {}).id;
+      if (last) window.location.href = 'app-aula.html?slug=' + slug + '&aula=' + last;
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-enroll]')) {
+        const slug = CURSO.slug;
+        if (!Auth.isAuthenticated()) {
+          window.location.href = 'login.html?redirect=' + encodeURIComponent('curso.html?slug=' + slug);
+          return;
+        }
+        Enrollment.enroll(slug);
+        UI.notify(UI.t('course.enrolledToast'), 'success');
+        window.renderPage();
+      }
+      if (e.target.closest('[data-go-course]')) goCourse(CURSO.slug);
+    });
+  </script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    const TESTIMONIALS = [
+      { name: 'Fernanda Alves', role: 'Desenvolvedora Front-end', text: 'Os cursos da EduWave me deram a base que eu precisava para mudar de carreira. Hoje trabalho como dev!', avatar: 'https://i.pravatar.cc/120?img=20' },
+      { name: 'Marcos Vinícius', role: 'Product Manager', text: 'Conteúdo direto ao ponto e muito prático. Apliquei o que aprendi já na semana seguinte.', avatar: 'https://i.pravatar.cc/120?img=33' },
+      { name: 'Patrícia Gomes', role: 'Designer', text: 'A flexibilidade de estudar no meu ritmo fez toda a diferença. Recomendo demais!', avatar: 'https://i.pravatar.cc/120?img=49' },
+    ];
+
+    window.renderPage = function () {
+      const t = UI.t, icon = UI.icon;
+      const featured = Data.courses.filter((c) => c.featured).slice(0, 4);
+      const popular = Data.courses.slice().sort((a, b) => b.students - a.students).slice(0, 8);
+
+      const stats = [
+        { value: UI.fmtCompact(Data.courses.length * 30), labelKey: 'home.stats.courses', icon: 'package' },
+        { value: '54k+', labelKey: 'home.stats.students', icon: 'users' },
+        { value: '120+', labelKey: 'home.stats.instructors', icon: 'user' },
+        { value: '98%', labelKey: 'home.stats.satisfaction', icon: 'heart' },
+      ];
+      const steps = [
+        { icon: 'search', titleKey: 'home.howItWorks.step1Title', descKey: 'home.howItWorks.step1Desc' },
+        { icon: 'eye', titleKey: 'home.howItWorks.step2Title', descKey: 'home.howItWorks.step2Desc' },
+        { icon: 'shield-check', titleKey: 'home.howItWorks.step3Title', descKey: 'home.howItWorks.step3Desc' },
+      ];
+
+      const hero =
+        '<section class="relative overflow-hidden bg-gradient-to-br from-brand-50 via-white to-brand-100 dark:from-gray-900 dark:via-gray-dark dark:to-gray-900">' +
+        '<div class="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-brand-200/40 blur-3xl dark:bg-brand-500/10"></div>' +
+        '<div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24 lg:px-8"><div>' +
+        '<span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">' + icon('zap', { size: 14 }) + t('home.hero.badge') + '</span>' +
+        '<h1 class="mt-5 text-4xl font-bold leading-tight text-heading sm:text-5xl">' + t('home.hero.title') + '</h1>' +
+        '<p class="mt-5 max-w-lg text-lg text-muted">' + t('home.hero.subtitle') + '</p>' +
+        '<form data-search class="mt-8 max-w-lg"><div class="relative"><span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">' + icon('search', { size: 20 }) + '</span>' +
+        '<input type="search" data-search-input placeholder="' + t('home.hero.searchPlaceholder') + '" class="h-14 w-full rounded-full border border-themed bg-white pl-12 pr-32 text-sm text-body shadow-theme-sm outline-none focus:border-brand-300 focus-ring dark:bg-gray-dark"/>' +
+        '<button type="submit" class="absolute right-2 top-2 h-10 rounded-full bg-brand-500 px-5 text-sm font-medium text-white transition hover:bg-brand-600">' + t('common.search') + '</button></div></form>' +
+        '<div class="mt-6 flex flex-wrap gap-3"><a href="cursos.html" class="flex h-11 items-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white transition hover:bg-brand-600">' + t('home.hero.ctaPrimary') + icon('arrow-right', { size: 16 }) + '</a>' +
+        '<a href="cursos.html?free=1" class="flex h-11 items-center rounded-lg border border-themed px-5 text-sm font-medium text-body transition hover:text-heading">' + t('home.hero.ctaSecondary') + '</a></div></div>' +
+        '<div class="relative hidden lg:block"><div class="grid grid-cols-2 gap-4">' +
+        featured.slice(0, 2).map((c, i) => '<div class="' + (i === 1 ? 'mt-8' : '') + '">' + UI.courseCard(c) + '</div>').join('') +
+        '</div></div></div></section>';
+
+      const statsBand =
+        '<section class="border-b border-themed bg-white dark:bg-gray-dark"><div class="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 lg:grid-cols-4 lg:px-8">' +
+        stats.map((s) => '<div class="flex items-center gap-3"><span class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">' + icon(s.icon, { size: 24 }) + '</span><div><p class="text-2xl font-bold text-heading">' + s.value + '</p><p class="text-sm text-muted">' + t(s.labelKey) + '</p></div></div>').join('') +
+        '</div></section>';
+
+      const sectionHeader = (title, link, label) =>
+        '<div class="mb-8 flex items-end justify-between gap-4"><h2 class="text-2xl font-bold text-heading sm:text-3xl">' + title + '</h2>' +
+        (link ? '<a href="' + link + '" class="shrink-0 text-sm font-medium text-brand-600 hover:text-brand-700">' + label + ' →</a>' : '') + '</div>';
+
+      const cats =
+        '<section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">' + sectionHeader(t('categories.title'), 'cursos.html', t('common.viewAll')) +
+        '<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">' + Data.categories.map((c) => UI.categoryCard(c)).join('') + '</div></section>';
+
+      const feat =
+        '<section class="bg-gray-50 dark:bg-gray-900/40"><div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">' + sectionHeader(t('home.featured'), 'cursos.html', t('home.featuredLink')) +
+        '<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">' + featured.map((c) => UI.courseCard(c)).join('') + '</div></div></section>';
+
+      const how =
+        '<section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"><div class="text-center"><h2 class="text-2xl font-bold text-heading sm:text-3xl">' + t('home.howItWorks.title') + '</h2><p class="mt-2 text-muted">' + t('home.howItWorks.subtitle') + '</p></div>' +
+        '<div class="mt-10 grid gap-6 md:grid-cols-3">' + steps.map((s, i) => '<div class="surface-card relative rounded-2xl border p-6 text-center"><span class="absolute right-5 top-4 text-4xl font-bold text-brand-100 dark:text-brand-500/20">' + (i + 1) + '</span><span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">' + icon(s.icon, { size: 28 }) + '</span><h3 class="mt-5 font-semibold text-heading">' + t(s.titleKey) + '</h3><p class="mt-2 text-sm text-muted">' + t(s.descKey) + '</p></div>').join('') + '</div></section>';
+
+      const pop =
+        '<section class="bg-gray-50 dark:bg-gray-900/40"><div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">' + sectionHeader(t('home.popular'), 'cursos.html', t('common.viewAll')) +
+        '<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">' + popular.map((c) => UI.courseCard(c)).join('') + '</div></div></section>';
+
+      const insts =
+        '<section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"><div class="text-center"><h2 class="text-2xl font-bold text-heading sm:text-3xl">' + t('instructors.title') + '</h2><p class="mt-2 text-muted">' + t('instructors.subtitle') + '</p></div>' +
+        '<div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">' + Data.instructors.map((ins) => '<div class="surface-card rounded-2xl border p-5 text-center"><img src="' + ins.avatar + '" alt="' + ins.name + '" class="mx-auto h-20 w-20 rounded-full object-cover"/><h3 class="mt-3 font-semibold text-heading">' + ins.name + '</h3><p class="text-xs text-muted">' + t('instructors.' + ins.key + '.headline') + '</p><div class="mt-2 flex items-center justify-center gap-1 text-xs text-muted">' + icon('star', { size: 13, className: 'text-warning-400' }) + ' ' + ins.rating + ' <span>•</span> ' + UI.fmtCompact(ins.students) + ' ' + t('common.students') + '</div></div>').join('') + '</div></section>';
+
+      const testi =
+        '<section class="bg-gray-50 dark:bg-gray-900/40"><div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"><div class="text-center"><h2 class="text-2xl font-bold text-heading sm:text-3xl">' + t('home.testimonials.title') + '</h2><p class="mt-2 text-muted">' + t('home.testimonials.subtitle') + '</p></div>' +
+        '<div class="mt-10 grid gap-5 md:grid-cols-3">' + TESTIMONIALS.map((ts) => '<div class="surface-card rounded-2xl border p-6">' + UI.ratingStars(5, { size: 16 }) + '<p class="mt-4 text-sm leading-relaxed text-body">“' + ts.text + '”</p><div class="mt-5 flex items-center gap-3"><img src="' + ts.avatar + '" alt="' + ts.name + '" class="h-11 w-11 rounded-full object-cover"/><div><p class="text-sm font-semibold text-heading">' + ts.name + '</p><p class="text-xs text-muted">' + ts.role + '</p></div></div></div>').join('') + '</div></div></section>';
+
+      const cta =
+        '<section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"><div class="relative overflow-hidden rounded-3xl bg-brand-500 px-6 py-14 text-center text-white sm:px-12"><div class="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div><h2 class="text-3xl font-bold">' + t('home.cta.title') + '</h2><p class="mx-auto mt-3 max-w-xl text-white/90">' + t('home.cta.subtitle') + '</p><a href="registro.html" class="mt-7 inline-flex h-12 items-center rounded-lg bg-white px-8 text-sm font-semibold text-brand-600 transition hover:bg-gray-100">' + t('home.cta.button') + '</a></div></section>';
+
+      document.getElementById('tx-main').innerHTML = hero + statsBand + cats + feat + how + pop + insts + testi + cta;
+    };
+  </script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>

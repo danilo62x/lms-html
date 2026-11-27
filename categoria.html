@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Cursos — LMS Template</title>
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+  <script src="assets/js/state.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/enrollment.js"></script>
+  <script src="assets/js/query.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/i18n.js"></script>
+</head>
+<body data-shell="public">
+  <div id="app"><div id="page"></div></div>
+
+  <script>
+    window.renderPage = function () {
+      const t = UI.t;
+      const slug = new URLSearchParams(window.location.search).get('slug') || '';
+      const category = Data.getCategory(slug);
+      const main = document.getElementById('tx-main');
+
+      if (!category) {
+        main.innerHTML = '<div class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">' +
+          UI.emptyState({ icon: 'search', title: t('catalog.empty'), description: t('catalog.emptyDesc') }) + '</div>';
+        return;
+      }
+      const name = t('categories.' + category.key + '.name');
+      main.innerHTML =
+        '<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">' +
+        UI.breadcrumb([{ label: t('brand'), href: 'index.html' }, { label: t('common.categories') }, { label: name }]) +
+        '<div class="mb-8 mt-4"><h1 class="text-3xl font-bold text-heading">' + t('category.coursesIn', { name }) + '</h1><p class="mt-2 text-muted">' + t('categories.' + category.key + '.description') + '</p></div>' +
+        '<div id="catalog"></div></div>';
+      Catalog.mount('#catalog', { source: Data.courses, initialFilters: { category: slug }, hideCategory: true });
+    };
+  </script>
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/layout.js"></script>
+</body>
+</html>
